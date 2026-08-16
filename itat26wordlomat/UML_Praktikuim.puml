@@ -1,0 +1,329 @@
+@startuml
+'https://plantuml.com/class-diagram
+
+/'Interfaces'/
+interface IGameData{
+Attribute:
+Methods:
++ ~IGameData()
++ string getSolutionWord()
++ getValidGuesses(): unordered_set<string>&
++ getRepeatedLetters(): unordered_set<char>&
+}
+interface IGameObserver{
+Attribute:
+Methods:
++ onGameFinished(int attempts, bool won, mode): Void
++ ~IGameObserver()
+}
+
+/'Abstract classes'/
+abstract class Checker{
+Attribute:
+Methods:
++ check(string: guess, string:  solution):array<int, 5> /'muss das string innnerhalb oder Außerhalb der Klammer sein?'/
++ ~Checker()
+}
+abstract class Game{
+Attribute:
+# m_guessLimit: int
+# m_guesses: int  = 0
+# m_won: bool  = false
+# m_checker: unique_ptr<Checker>
+# m_gameData: shared_ptr<IGameData>
+# wrong_letters: set<char>
+# m_observers: vector<IGameObserver*>
+# m_gameMode:
+
+Methods:
+
++ Game(guessLimit: int, checker: unique_ptr<Checker>, gameData: shared_ptr<IGameData>)
++ enterWord(string: word): array<int, 5>
++ guessLimitReached(): bool
++ usedGuesses() : int
++ guessLimit(): int
++ won(): bool
++ printWrongLetters(): void
++ addWrongLetter(char letter): void
++ printWordleSolution(): void
++ addObserver(IGameObserver* observer): void
++ removeObserver(IGameObserver* observer): void
++ ~Game()
+# notifyGameFinished(): void
+}
+
+abstract class Interface{
+Attribute:
+# DisplaySymbols /'kann als extra strukt klasse angelegt werden'/
+# correctPosition: char
+# correctLetter: char
+# incorrect: char
+
+# game: unique_ptr<Game>
+# m_guesses: vector<std::string>
+#  m_results: vector<std::array<int, 5>>
+# m_symbols /'ist das Richtig?'/
+
+Methods:
+# printState():Void
+# printLegend(): Void
+# printPreviousGuesses():Void
+# printNextGuessPromt():Void
+# formatResult(array<int, 5>& result):String
+# getSymbolForValue(int value): char
+
++ Interface(unique_ptr<Game> game) /'ist das Richtig?'/
++ start(): Void
++ startBotGame(): Void
++ ~Interface()
+}
+
+/'CLI Class'/
+class CLI{
+Attribute:
+
+Methods:
++ CLI(std::unique_ptr<Game> game)
++ start(): Void
++ startBotGame(): Void
+#printGameHeader(): Void
+}
+
+/'Easy,Normal,Hard'/
+class EasyGame{
+Attribute:
+Methods:
++ EasyGame(int guessLimit, unique_ptr<Checker> checker, shared_ptr<IGameData> gameData)
++ enterWord(std::string word): array<int, 5>
++ ~EasyGame()
+}
+
+class NormalGame
+{
+Attribute:
+Methods:
++ NormalGame(int guessLimit, unique_ptr<Checker> checker, shared_ptr<IGameData> gameData)
++ enterWord(std::string word): array<int, 5>
++ ~NormalGame()
+}
+class HardGame
+{
+Attribute:
+- lastRes: array<int, 5>
+- lastGuess: string
+Methods:
++ HardGame(int guessLimit, unique_ptr<Checker> checker, shared_ptr<IGameData> gameData)
++ enterWord(std::string word): array<int, 5>
++ ~HardGame()
+}
+
+
+/'Came constructing classes'/
+class GameFactory{
+Attribute:
+Methods:
+createGame(GameMode mode, int guessCount, int seed): unique_ptr<Game>
+}
+
+class GameManager{
+Attribute:
+- m_seed: int
+- m_guessCount: int
+- m_gameMode
+- m_game: unique_ptr<Game>
+- m_player: unique_ptr<Interface>
+- m_statistics: unique_ptr<GameStatistics>
+- m_trackBotStatistics: bool
+Methods:
++ GameManager(int seed, int guessCount, gameMode) /'Richtig?'/
++ initialize(): bool
++ newGame(int seed, int guessCount, gameMode): bool
++ startGame(): Void
++ getGame(): prt<Game> /'[[nodiscard?]]'/
++ getGameMode() /'[[nodiscard?]]'/
++ getGuessCount(): int /'[[nodiscard?]]'/
++ getSeed(): int /'[[nodiscard?]]'/
++ getStatistics(): prt<GameStatistics> /'[[nodiscard?]]'/
++ recordGameResult(): Void
++ saveStatistics(string& filename): bool
++ loadStatistics(string& filename): map<string, int>
++ startBotGame(): Void
++ setTrackBotStatistics(bool track): Void
++ getTrackBotStatistics(): bool /'[[nodiscard?]]'/
++ ~GameManager()
+}
+class GameStatistics{
+Attribute:
+- Gameresult /'kann man als extra struct klasse modelieren'/
+- attempts: int
+- won: bool
+- mode
+- m_results: vector<GameResult>
+- m_trackingEnabled: bool
+Methods:
++ GameStatistics()
++ setTrackingEnabled(bool enabled): Void
++ isTrackingEnabled(): bool /'[[nodiscard?]]'/
++ onGameFinished(int attempts, bool won, mode): Void
++ collectResult(int attempts, bool won, mode): Void
++ saveToFile(const string& filename, int encryptionKey): bool
++ loadFromFile(const string& filename, int encryptionKey): map<std::string, int>
++ getTotalGames(optional<GameFactory::GameMode> mode = nullopt): int
++ getWonGames(optional<GameFactory::GameMode> mode = nullopt): int
++ getLostGames(optional<GameFactory::GameMode> mode = nullopt ): int
++ getWinRate(optional<GameFactory::GameMode> mode = nullopt): double
++ clear(): Void
++ statisticMenu(): Void
++ encryptData(string& data, int encryptionKey): string
++ decryptData(string& data, int encryptionKey): string
++ ~GameStatistics()
+}
+
+class GameResult
+
+
+
+/'Wordle Classes'/
+class Wordle{
+Attribute:
++ wordle_solution_words: unordered_set<std::string>
++ wordle_valid_guesses: unordered_set<std::string>
++ solution: string
++ letters_with_multiple_occurrences: unordered_set<char>
+Methods:
++ Wordle(int seed)
++ ~Wordle()
++ getSolutionWord(): string
+    unordered_set<string>& getValidGuesses()
+    unordered_set<char>& getRepeatedLetters()
+
+
+# getWordleSolutionWord(int seed): Void
+# loadWordsWithEntropy(): Void
+# identifyRepeatedLetters(string solution): Void
+}
+
+class WordleSolver{
+Attribute:
++ possibleWords: vector<std::string>
++ allWords: vector<std::string>
++ absentLetters: unordered_set<char>
++ precomputedEntropy: unordered_map<string, double>
++ isFirstGuess: bool
++ useAllWordsForFirstGuess: bool
++ allValidWords: vector<std::string>
+Methods:
++ loadWords(): Void
++ calculateEntropy(string& guess, vector<string>& possibleWords): double
++ addAbsentLetters(const std::string& guess, const std::array<int, 5>& feedback): Void
++ printGuessingInfo(): Void
++ printEntropyResults(vector<pair<string, double>>& entropyResults): Void
++ printBestGuess(string& guess): Void
++ nextGuess(): string
++ updatePossibleWords(string& guess, array<int, 5>& feedback): Void
+# patternToString(array<int, 5>& pattern): string
+}
+
+
+/'Enum'/
+enum GameMode{
+Attribute:
++ Easy
++ Normal
++ Hard
+}
+
+/'Ab Hier stehen die Beziehungen '/
+
+'Vererbungen
+Game --|> EasyGame
+Game --|> NormalGame
+Game --|> HardGame
+Interface --|> CLI
+
+'Kompositionen
+Game *-- Checker
+Interface *-- Game
+GameManager *-- Game
+GameManager *-- Interface
+GameManager *-- GameStatistics
+
+'Aggregationen
+Game 0-- IGameData
+
+'Assoziationen
+Game "1"-->"0..*" IGameObserver
+GameStatistics "1"-->"0..*" GameResult
+
+'Abhängigkeiten
+GameFactory ..> Game
+GameManager ..> GameFactory
+CLI ..> WordleSolver
+
+'Realisierung
+Wordle ..|> IGameData
+GameStatistics ..|> IGameObserver
+
+'Abhängigkeiten mit GameMode
+IGameObserver ..> GameMode
+GameStatistics ..> GameMode
+GameManager ..> GameMode
+Game ..> GameMode
+
+'Verschachtelung
+GameFactory +-- GameMode
+
+
+/'Ab hier sind die Exeptions:'/
+/'eventuell den klassen noch Attribute bzw. methoden hinzufügen'/
+
+/'Elternklassen'/
+class runtime_error
+
+class invalid_argument
+
+/'Erben'/
+class GuessLimitReachedException
+Methods:
++ GuessLimitReachedException()
+
+class GreenLetterNotReusedException
+Methods:
++ GreenLetterNotReusedException()
+
+class YellowLetterNotReusedException
+Methods:
++ YellowLetterNotReusedException()
+
+class NotAValidWordException
+Methods:
++ NotAValidWordException()
+
+class NotAFiveLetterWordException
+Methods:
++ NotAFiveLetterWordException()
+
+class WordContainsNonLetterException
+Methods:
++ WordContainsNonLetterException()
+
+class NoValidGuessesLeftException
+Methods:
++ NoValidGuessesLeftException()
+
+class NoMaximumEntropyException
+Methods:
++ NoMaximumEntropyException()
+
+
+/'Beziehungen'/
+
+invalid_argument --|> NotAFiveLetterWordException
+invalid_argument --|> WordContainsNonLetterException
+
+runtime_error --|> GreenLetterNotReusedException
+runtime_error --|> YellowLetterNotReusedException
+runtime_error --|> NotAValidWordException
+runtime_error --|> NoValidGuessesLeftException
+runtime_error --|> NoMaximumEntropyException
+@enduml
